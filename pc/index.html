@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f766e">
+<title>Phone Drop</title>
+<style>
+  :root {
+    --bg: #f4f5f2; --card: #ffffff; --ink: #1c2421; --muted: #66706c; --line: #e2e5e0;
+    --accent: #0f766e; --accent-ink: #ffffff; --accent-soft: #e3f1ef; --danger: #b42318;
+    --radius: 14px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #121614; --card: #1b201e; --ink: #e8ece9; --muted: #9aa49f; --line: #2b322f;
+      --accent: #2dd4bf; --accent-ink: #062a26; --accent-soft: #163330; --danger: #f97066;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+  }
+  main { max-width: 980px; margin: 0 auto; padding: 20px 16px 48px; }
+  header { display: flex; align-items: center; gap: 10px; margin-bottom: 18px; }
+  header h1 { font-size: 22px; margin: 0; letter-spacing: -0.01em; }
+  .logo { width: 30px; height: 30px; border-radius: 8px; background: var(--accent); display: grid; place-items: center; }
+  .logo svg { width: 18px; height: 18px; color: var(--accent-ink); }
+  .status { margin-left: auto; font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: #9aa49f; }
+  .dot.on { background: #16a34a; } .dot.off { background: var(--danger); }
+
+  .grid { display: grid; gap: 16px; }
+  @media (min-width: 760px) { .grid.pc { grid-template-columns: 300px 1fr; align-items: start; } }
+
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; }
+  .card h2 { font-size: 15px; margin: 0 0 12px; font-weight: 600; }
+  .muted { color: var(--muted); font-size: 14px; }
+
+  #qr { display: grid; place-items: center; background: #fff; border-radius: 10px; padding: 10px; margin: 4px 0 12px; }
+  #qr svg, #qr img { width: 100%; max-width: 220px; height: auto; display: block; }
+  .url { font: 13px/1.4 ui-monospace, Consolas, monospace; word-break: break-all; background: var(--accent-soft); padding: 8px 10px; border-radius: 8px; }
+
+  .drop {
+    border: 2px dashed var(--line); border-radius: var(--radius); padding: 26px 16px; text-align: center;
+    transition: border-color .15s, background .15s;
+  }
+  .drop.over { border-color: var(--accent); background: var(--accent-soft); }
+  .btn {
+    appearance: none; border: 0; border-radius: 12px; background: var(--accent); color: var(--accent-ink);
+    font: inherit; font-weight: 600; padding: 14px 22px; cursor: pointer; min-height: 48px;
+  }
+  .btn:active { transform: scale(.98); }
+  .btn.ghost { background: transparent; color: var(--accent); border: 1px solid var(--line); padding: 8px 12px; min-height: 0; font-weight: 500; font-size: 14px; }
+  .drop .hint { margin-top: 10px; }
+
+  #queue { margin-top: 12px; display: grid; gap: 8px; }
+  .job { font-size: 14px; }
+  .job .row { display: flex; justify-content: space-between; gap: 10px; }
+  .job .n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .bar { height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; margin-top: 4px; }
+  .bar i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .15s; }
+  .job.err .bar i { background: var(--danger); } .job.err .p { color: var(--danger); }
+
+  .files-head { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+  .files-head h2 { margin: 0; }
+  .files-head .btn.ghost { margin-left: auto; }
+  ul#files { list-style: none; margin: 0; padding: 0; }
+  #files li { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); }
+  #files li:first-child { border-top: 0; }
+  .ico { flex: none; width: 40px; height: 40px; border-radius: 10px; background: var(--accent-soft); color: var(--accent);
+         display: grid; place-items: center; font-size: 11px; font-weight: 700; text-transform: uppercase; }
+  .meta { min-width: 0; flex: 1; }
+  .meta .n { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .meta .s { font-size: 13px; color: var(--muted); }
+  .acts { display: flex; gap: 6px; flex: none; }
+  .icon-btn { width: 40px; height: 40px; border-radius: 10px; border: 1px solid var(--line); background: transparent;
+              color: var(--ink); display: grid; place-items: center; cursor: pointer; text-decoration: none; }
+  .icon-btn svg { width: 18px; height: 18px; }
+  .icon-btn.del { color: var(--danger); }
+  .new { animation: flash 1.6s ease-out; }
+  @keyframes flash { from { background: var(--accent-soft); } to { background: transparent; } }
+  .empty { padding: 26px 0 10px; text-align: center; color: var(--muted); }
+  .banner { background: var(--danger); color: #fff; padding: 12px 14px; border-radius: 10px; margin-bottom: 16px; display: none; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10M7 7l3-3M7 7l3 3M17 17H7m10 0-3-3m3 3-3 3"/></svg></div>
+    <h1>Phone Drop</h1>
+    <div class="status"><span class="dot" id="dot"></span><span id="statusText">Connecting…</span></div>
+  </header>
+
+  <div class="banner" id="banner"></div>
+
+  <div class="grid" id="grid">
+    <section class="card" id="pairCard" hidden>
+      <h2>Connect your phone</h2>
+      <p class="muted" style="margin:0 0 8px">Make sure your phone is on the same Wi-Fi, then scan this with the Phone Drop app (or just your camera).</p>
+      <div id="qr"></div>
+      <div class="url" id="url"></div>
+      <p class="muted" style="margin:12px 0 0">Tip: bookmark the page on your phone or add it to the home screen. The link stays the same.</p>
+    </section>
+
+    <div class="grid">
+      <section class="card">
+        <h2 id="sendTitle">Send files</h2>
+        <div class="drop" id="drop">
+          <button class="btn" id="pick">Choose files</button>
+          <div class="hint muted" id="dropHint">or drag files here</div>
+          <input type="file" id="input" multiple hidden>
+        </div>
+        <div id="queue"></div>
+      </section>
+
+      <section class="card">
+        <div class="files-head">
+          <h2>Shared files</h2>
+          <button class="btn ghost" id="openFolder" hidden>Open folder</button>
+        </div>
+        <ul id="files"></ul>
+      </section>
+    </div>
+  </div>
+</main>
+
+<script>
+const params = new URLSearchParams(location.search);
+const K = params.get('k') || localStorage.getItem('phonedrop-key') || '';
+if (K) localStorage.setItem('phonedrop-key', K);
+const api = (p, extra = '') => `/api/${p}?k=${encodeURIComponent(K)}${extra}`;
+const $ = id => document.getElementById(id);
+
+const isPC = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
+const isTouch = matchMedia('(pointer: coarse)').matches;
+$('sendTitle').textContent = isPC ? 'Send to your phone' : 'Send to your PC';
+if (isTouch) $('dropHint').textContent = 'Photos, videos, documents — anything';
+
+function fmtSize(b) {
+  if (b < 1024) return b + ' B';
+  const u = ['KB', 'MB', 'GB', 'TB']; let i = -1;
+  do { b /= 1024; i++; } while (b >= 1024 && i < u.length - 1);
+  return b.toFixed(b < 10 ? 1 : 0) + ' ' + u[i];
+}
+function fmtTime(ms) {
+  const d = new Date(ms), now = new Date();
+  const sameDay = d.toDateString() === now.toDateString();
+  const t = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  return sameDay ? 'Today ' + t : d.toLocaleDateString([], { month: 'short', day: 'numeric' }) + ', ' + t;
+}
+function ext(name) { const m = /\.([a-z0-9]{1,4})$/i.exec(name); return m ? m[1] : 'file'; }
+function esc(s) { return s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+
+function setStatus(ok, text) {
+  $('dot').className = 'dot ' + (ok ? 'on' : 'off');
+  $('statusText').textContent = text;
+}
+function showBanner(msg) { $('banner').textContent = msg; $('banner').style.display = msg ? 'block' : 'none'; }
+
+// ---------- pairing (PC only) ----------
+async function loadInfo() {
+  const r = await fetch(api('info'));
+  if (r.status === 403) { showBanner('This link is missing its access key. Scan the QR code on your PC again.'); return; }
+  const info = await r.json();
+  if (!isPC) return;
+  $('grid').classList.add('pc');
+  $('pairCard').hidden = false;
+  $('openFolder').hidden = false;
+  $('url').textContent = info.url;
+  if (info.url.includes('localhost')) {
+    $('qr').innerHTML = '<p class="muted" style="color:#555;text-align:center;margin:20px 0">Couldn\'t find this PC on a network. Check your Wi-Fi and restart Phone Drop.</p>';
+    return;
+  }
+  const s = document.createElement('script');
+  s.src = 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js';
+  s.onload = () => {
+    const qr = qrcode(0, 'M'); qr.addData(info.url); qr.make();
+    $('qr').innerHTML = qr.createSvgTag(6, 2);
+  };
+  s.onerror = () => { $('qr').innerHTML = '<p class="muted" style="color:#555;text-align:center;margin:20px 0">QR code needs internet. Type the address below into your phone instead.</p>'; };
+  document.head.appendChild(s);
+}
+$('openFolder').onclick = () => fetch(api('open-folder'), { method: 'POST' });
+
+// ---------- file list ----------
+let known = null;
+async function refresh() {
+  try {
+    const r = await fetch(api('files'));
+    if (r.status === 403) { setStatus(false, 'Access key needed'); return; }
+    const files = await r.json();
+    setStatus(true, isPC ? 'Ready' : 'Connected to PC');
+    render(files);
+  } catch {
+    setStatus(false, 'PC not reachable');
+  }
+}
+function render(files) {
+  const ul = $('files');
+  const sig = JSON.stringify(files);
+  if (ul.dataset.sig === sig) return;
+  ul.dataset.sig = sig;
+  const prev = known; known = new Set(files.map(f => f.name));
+  if (!files.length) {
+    ul.innerHTML = `<li class="empty">Nothing here yet. Files you send from ${isPC ? 'this PC or your phone' : 'your phone or PC'} show up here.</li>`;
+    return;
+  }
+  ul.innerHTML = files.map(f => `
+    <li class="${prev && !prev.has(f.name) ? 'new' : ''}">
+      <div class="ico">${esc(ext(f.name))}</div>
+      <div class="meta"><div class="n" title="${esc(f.name)}">${esc(f.name)}</div>
+        <div class="s">${fmtSize(f.size)} · ${fmtTime(f.modified)}</div></div>
+      <div class="acts">
+        <a class="icon-btn" title="Download" aria-label="Download ${esc(f.name)}" href="${api('download', '&name=' + encodeURIComponent(f.name))}">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 20h14"/></svg></a>
+        <button class="icon-btn del" title="Delete" aria-label="Delete ${esc(f.name)}" data-del="${esc(f.name)}">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7h14M10 7V5h4v2m-7 0 1 12h8l1-12"/></svg></button>
+      </div>
+    </li>`).join('');
+}
+$('files').addEventListener('click', async e => {
+  const b = e.target.closest('[data-del]'); if (!b) return;
+  if (!confirm(`Delete "${b.dataset.del}" from the shared folder?`)) return;
+  await fetch(api('files', '&name=' + encodeURIComponent(b.dataset.del)), { method: 'DELETE' });
+  refresh();
+});
+
+// ---------- uploads ----------
+let chain = Promise.resolve();
+function queueFiles(list) {
+  for (const file of list) {
+    const el = document.createElement('div');
+    el.className = 'job';
+    el.innerHTML = `<div class="row"><span class="n">${esc(file.name)}</span><span class="p muted">Waiting</span></div><div class="bar"><i></i></div>`;
+    $('queue').prepend(el);
+    chain = chain.then(() => upload(file, el));
+  }
+}
+function upload(file, el) {
+  const p = el.querySelector('.p'), bar = el.querySelector('i');
+  return new Promise(resolve => {
+    const x = new XMLHttpRequest();
+    const t0 = Date.now();
+    x.open('PUT', api('upload', '&name=' + encodeURIComponent(file.name)));
+    x.upload.onprogress = e => {
+      if (!e.lengthComputable) return;
+      const pct = e.loaded / e.total * 100;
+      bar.style.width = pct + '%';
+      const secs = (Date.now() - t0) / 1000;
+      p.textContent = Math.floor(pct) + '%' + (secs > 1 ? ' · ' + fmtSize(e.loaded / secs) + '/s' : '');
+    };
+    const fail = msg => { el.classList.add('err'); p.textContent = msg; resolve(); };
+    x.onload = () => {
+      if (x.status >= 300) { let m = 'Failed'; try { m = JSON.parse(x.responseText).error; } catch {} return fail(m); }
+      bar.style.width = '100%'; p.textContent = 'Sent ✓';
+      refresh();
+      setTimeout(() => el.remove(), 4000);
+      resolve();
+    };
+    x.onerror = () => fail('Connection lost');
+    p.textContent = '0%';
+    x.send(file);
+  });
+}
+$('pick').onclick = () => $('input').click();
+$('input').onchange = e => { queueFiles(e.target.files); e.target.value = ''; };
+const drop = $('drop');
+['dragenter', 'dragover'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add('over'); }));
+['dragleave', 'drop'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.remove('over'); }));
+drop.addEventListener('drop', e => queueFiles(e.dataTransfer.files));
+// dropping anywhere on the page works too
+window.addEventListener('dragover', e => e.preventDefault());
+window.addEventListener('drop', e => { e.preventDefault(); if (!drop.contains(e.target)) queueFiles(e.dataTransfer.files); });
+
+loadInfo().catch(() => setStatus(false, 'PC not reachable'));
+refresh();
+setInterval(refresh, 3000);
+</script>
+</body>
+</html>
